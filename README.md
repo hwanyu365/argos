@@ -36,7 +36,7 @@ An app that lets a parent's Android device see the **app currently in use**, the
 
 ### 2. Build
 
-- Required tools: JDK 21, Android SDK (API 37), Node.js 22 (for rules tests and deployment)
+- Required tools: JDK 21, Android SDK (API 37.1), Node.js 24 (for rules tests and deployment)
 - Copy `local.properties.example` to `local.properties` and fill in the values. They can also be given as environment variables with the same names
   - If `local.properties` already exists because you opened the project in Android Studio, don't copy; just add the `ARGOS_FIREBASE_*` lines (overwriting would remove `sdk.dir`)
 - If JDK 21 is not on PATH, set it before building (PowerShell: `$env:JAVA_HOME = "<JDK 21 path>"`)

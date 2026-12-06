@@ -16,7 +16,9 @@ fun config(key: String): String = localProps.getProperty(key)?.takeIf { it.isNot
 
 android {
     namespace = "io.github.hwanyu365.argos"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.hwanyu365.argos"
