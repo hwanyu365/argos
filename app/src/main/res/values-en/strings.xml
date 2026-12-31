@@ -105,11 +105,12 @@
         <item quantity="other">%1$d brief uses</item>
     </plurals>
     <string name="timeline_go_today">Today</string>
+    <string name="timeline_no_detail">Unidentified activity</string>
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
     <string name="link_open">Open</string>
     <string name="link_confirm_title">Open on this phone?</string>
-    <string name="link_confirm_note">It may differ from what the child saw and will be saved in this phone history. YouTube app videos and pages without an exact address open as a title search.</string>
+    <string name="link_confirm_note">It may differ from what the child saw and will be saved in this phone history. YouTube app videos and pages without an exact address open as a title search or the site home page.</string>
 </resources>

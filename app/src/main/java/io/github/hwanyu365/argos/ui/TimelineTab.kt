@@ -145,7 +145,10 @@ private fun TimelineList(rows: List<TimelineRow>, date: LocalDate, sort: Timelin
                 TimelineSort.APP -> apps.forEach { app ->
                     item(key = app.pkg) { AppItem(app, date, zone, app.pkg in open) { toggle(app.pkg) } }
                     if (app.pkg in open) {
-                        items(app.visits.flatMap { it.entries }, key = { "entry_${it.row.key}" }) { Box(Modifier.animateItem().padding(start = APP_INDENT)) { EntryItem(it, zone, onLink) } }
+                        items(app.contents, key = { "content_${it.row.key}" }) { Box(Modifier.animateItem().padding(start = APP_INDENT)) { ContentItem(it, zone, onLink) } }
+                        if (app.contents.isEmpty()) {
+                            items(app.visits.flatMap { it.entries }, key = { "entry_${it.row.key}" }) { Box(Modifier.animateItem().padding(start = APP_INDENT)) { EntryItem(it, zone, onLink) } }
+                        }
                     }
                 }
             }
@@ -220,6 +223,19 @@ private fun EntryItem(entry: TimelineEntry, zone: ZoneId, onLink: (String) -> Un
             if (row.detail != null) Caption(captionOf(time, row.site))
         }
         Text(duration(entry.durationMs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ContentItem(content: AppContent, zone: ZoneId, onLink: (String) -> Unit) {
+    val row = content.row
+    val count = if (content.count > 1) pluralStringResource(R.plurals.timeline_visits, content.count, content.count) else null
+    Linkable(row.link, onLink) {
+        Column(Modifier.weight(1f)) {
+            Text(row.detail ?: stringResource(R.string.timeline_no_detail), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Caption(captionOf(count, clockRange(row.start, content.end, zone), row.site))
+        }
+        Text(duration(content.durationMs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

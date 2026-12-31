@@ -189,6 +189,47 @@ class DetailExtractorTest {
     fun `TC#44 지원 앱만 접근성 대상으로 등록한다`() {
         assertEquals(setOf("com.android.chrome", "com.sec.android.app.sbrowser", google, youtube), DetailExtractor.WATCHED_PACKAGES)
     }
+
+    @Test
+    fun `TC#80 페이지 제목이나 검색어가 있으면 재생 중인 영상 제목보다 먼저 쓴다`() {
+        assertEquals(Detail(title = "고양이", url = "a.com"), DetailExtractor.combine("광고 영상", Detail(title = "고양이", url = "a.com")))
+        assertEquals(Detail(title = "검색어"), DetailExtractor.combine("▶ 광고 영상", Detail(title = "검색어")))
+        assertEquals(Detail(title = "뉴스", url = "a.com"), DetailExtractor.combine(null, Detail(title = "▶ 뉴스", url = "a.com")))
+    }
+
+    @Test
+    fun `TC#80 페이지 제목을 모르면 YouTube 주소에서만 영상 제목을 그대로 쓴다`() {
+        listOf("youtube.com", "m.youtube.com/watch?v=abc", "youtu.be/abc", "https://www.youtube.com/").forEach {
+            assertEquals(Detail(title = "영상", url = it), DetailExtractor.combine("영상", Detail(url = it)))
+        }
+        assertEquals("영상", DetailExtractor.combine("▶ 영상", Detail(url = "youtube.com")).title)
+        listOf("a.com", "notyoutube.com", "youtube.com.evil.com", "a.com/youtube.com").forEach {
+            assertEquals(Detail(title = "▶ 영상", url = it), DetailExtractor.combine("영상", Detail(url = it)))
+        }
+    }
+
+    @Test
+    fun `TC#80 주소를 읽지 못한 브라우저의 영상도 표시하고, 주소 형태의 제목은 쓰지 않는다`() {
+        val chrome = "com.android.chrome"
+        listOf(chrome, "com.sec.android.app.sbrowser", google).forEach { pkg ->
+            val title = { text: String -> DetailExtractor.combine(DetailExtractor.mediaTitle(pkg, listOf(MediaInfo(pkg, true, text))), null).title }
+            assertEquals("▶ 영상", title("영상"))
+            assertEquals("▶ 영상", title("▶ 영상"))
+            assertNull(title("https://b.com/v?token=abc"))
+            assertNull(title("b.com/v?token=abc"))
+        }
+    }
+
+    @Test
+    fun `TC#80 검색어가 Shorts 여도 재생된 영상보다 먼저 쓴다`() {
+        val media = DetailExtractor.mediaTitle(google, listOf(MediaInfo(google, true, "영상")))
+        assertEquals(Detail(title = "Shorts"), DetailExtractor.combine(media, Detail(title = "Shorts")))
+    }
+
+    @Test
+    fun `TC#80 Google 앱에서 재생된 영상은 검색어와 구분되게 표시한다`() {
+        assertEquals("▶ 영상", DetailExtractor.mediaTitle(DetailExtractor.GOOGLE, listOf(MediaInfo(DetailExtractor.GOOGLE, true, "영상"))))
+    }
 }
 
 class AccessibilityConfigTest {

@@ -67,6 +67,9 @@ fun TimelinePreview() {
             s(PHONE, 17, 32, 2),
             s(GAME, 20, 0, 1500),
             s(CHROME, 20, 40, 700, url = "example.org/math/fractions"),
+            s(CHROME, 21, 0, 180, url = "example.org/math/fractions"),
+            s(CHROME, 21, 3, 25, "▶ 새로 나온 운동화 광고", "example.org/math/fractions"),
+            s(CHROME, 21, 4, 60),
             s(CHAT, 21, 30, 6)
         )
 
