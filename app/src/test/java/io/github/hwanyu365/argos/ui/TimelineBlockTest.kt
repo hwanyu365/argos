@@ -139,4 +139,19 @@ class TimelineBlockTest {
         val rows = listOf(row("a", 0, min, "홈", "y.com"), row("a", min, 2 * min, "홈", "x.com"))
         assertEquals(listOf("y.com", "x.com"), AppUsage.of(rows).single().contents.map { it.row.site })
     }
+
+    @Test
+    fun `TC#84 펼친 줄의 횟수는 그 내용이 나온 덩어리 수라 앱 줄의 횟수를 넘지 않는다`() {
+        val rows = listOf(
+            row("a", 0, min, "x.com"),
+            row("a", min, 2 * min, "y.com"),
+            row("a", 2 * min, 3 * min, "x.com"),
+            row("a", 3 * min, 4 * min, "y.com"),
+            row("a", 4 * min, 5 * min, "x.com"),
+            row("a", 20 * min, 21 * min, "x.com")
+        )
+        val app = AppUsage.of(rows).single()
+        assertEquals(2, app.visits.size)
+        assertEquals(listOf(Triple("x.com", 2, 4 * min), Triple("y.com", 1, 2 * min)), app.contents.map { Triple(it.row.detail, it.count, it.durationMs) })
+    }
 }
