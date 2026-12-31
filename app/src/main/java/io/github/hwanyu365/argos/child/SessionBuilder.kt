@@ -72,7 +72,8 @@ class SessionBuilder(
         val open = current ?: return emptyList()
         if (open.detail == detail) return emptyList()
         val lateTitle = open.detail.title == null && open.detail.url != null && open.detail.url == detail.url
-        if ((open.detail.isEmpty || lateTitle) && !DetailExtractor.isPlayed(detail.title)) {
+        val startedLater = open.pkg != DetailExtractor.YOUTUBE && DetailExtractor.isPlayed(detail.title)
+        if ((open.detail.isEmpty || lateTitle) && !startedLater) {
             current = open.copy(detail = detail)
             return emptyList()
         }

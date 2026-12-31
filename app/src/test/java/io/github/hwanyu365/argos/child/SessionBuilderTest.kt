@@ -127,6 +127,13 @@ class SessionBuilderTest {
     }
 
     @Test
+    fun `TC#83 YouTube 앱의 제목은 재생 표시처럼 시작해도 나누지 않는다`() {
+        val builder = SessionBuilder(emptySet(), current = OpenSession(DetailExtractor.YOUTUBE, 0))
+        assertEquals(emptyList<Session>(), builder.onDetail(Detail("▶ 영상"), 3_000))
+        assertEquals(OpenSession(DetailExtractor.YOUTUBE, 0, Detail("▶ 영상")), builder.current)
+    }
+
+    @Test
     fun `TC#66 주소나 제목이 다른 값으로 바뀌면 나눈다`() {
         val b = builder()
         b.feed(listOf(ev(RESUMED, "web", 0)))

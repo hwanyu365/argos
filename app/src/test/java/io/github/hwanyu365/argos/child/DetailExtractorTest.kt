@@ -221,6 +221,14 @@ class DetailExtractorTest {
     }
 
     @Test
+    fun `TC#80 재생 표시뿐인 제목은 없는 것으로 본다`() {
+        listOf("▶ ", "▶ ▶ ", "▶  ").forEach { blank ->
+            listOf("com.android.chrome", google).forEach { assertNull(DetailExtractor.mediaTitle(it, listOf(MediaInfo(it, true, blank)))) }
+            listOf("a.com", "youtube.com").forEach { assertEquals(Detail(url = it), DetailExtractor.combine(blank, Detail(url = it))) }
+        }
+    }
+
+    @Test
     fun `TC#80 검색어가 Shorts 여도 재생된 영상보다 먼저 쓴다`() {
         val media = DetailExtractor.mediaTitle(google, listOf(MediaInfo(google, true, "영상")))
         assertEquals(Detail(title = "Shorts"), DetailExtractor.combine(media, Detail(title = "Shorts")))

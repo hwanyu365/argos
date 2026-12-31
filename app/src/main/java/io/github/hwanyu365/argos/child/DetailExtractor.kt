@@ -42,7 +42,7 @@ object DetailExtractor {
 
     /** X#1: 포그라운드 앱의 재생 중인 미디어 제목. 브라우저·Google 앱의 제목 자리는 페이지 제목·검색어이므로 표시를 붙인다 (X#4). */
     fun mediaTitle(foreground: String, sessions: List<MediaInfo>): String? = sessions.firstOrNull { it.pkg == foreground && it.playing && !it.title.isNullOrBlank() }?.title
-        ?.let { title -> if (foreground == GOOGLE || foreground in URL_BARS) unmark(title).takeUnless { looksLikeAddress(it.trim()) }?.let { PLAYED + it } else title }
+        ?.let { title -> if (foreground == GOOGLE || foreground in URL_BARS) unmark(title)?.takeUnless { looksLikeAddress(it.trim()) }?.let { PLAYED + it } else title }
 
     /** X#0·X#1b·X#2·X#3: 지원 앱이 아니면 아무것도 읽지 않는다(null). */
     fun fromScreen(pkg: String, root: UiNode): Detail? {
@@ -113,7 +113,7 @@ object DetailExtractor {
     fun isPlayed(title: String?): Boolean = title?.startsWith(PLAYED) == true
 
     // 페이지가 스스로 붙인 표시로 영상 기록처럼 보이지 않게 한다.
-    private fun unmark(title: String): String = generateSequence(title) { it.removePrefix(PLAYED) }.first { !isPlayed(it) }
+    private fun unmark(title: String): String? = generateSequence(title) { it.removePrefix(PLAYED) }.first { !isPlayed(it) }.takeIf { it.isNotBlank() }
 
     private fun hostOf(url: String): String = url.replace(SCHEME, "").substringBefore('/').substringBefore('?')
 
