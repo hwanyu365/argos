@@ -150,19 +150,23 @@ private fun AppList(rows: List<Pair<String, Long>>, labels: Map<String, String>,
     val max = rows.firstOrNull()?.second?.coerceAtLeast(1) ?: 1
     val bar = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceVariant
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         items(rows, key = { it.first }) { (pkg, sec) ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(labels[PkgKey.encode(pkg)] ?: pkg, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(hours(sec), style = MaterialTheme.typography.bodyLarge)
-                }
-                // GH-39: YouTube 총 시간 안에서 Shorts 로 본 시간.
-                if (pkg == DetailExtractor.YOUTUBE && shortsSec > 0) {
-                    Text(stringResource(R.string.shorts_within, hours(shortsSec)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
-                    Box(Modifier.fillMaxWidth(sec.toFloat() / max).height(6.dp).clip(RoundedCornerShape(3.dp)).background(bar))
+            val label = labels[PkgKey.encode(pkg)] ?: pkg
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(pkg, label, 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(hours(sec), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    // GH-39: YouTube 총 시간 안에서 Shorts 로 본 시간.
+                    if (pkg == DetailExtractor.YOUTUBE && shortsSec > 0) {
+                        Text(stringResource(R.string.shorts_within, hours(shortsSec)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+                        Box(Modifier.fillMaxWidth(sec.toFloat() / max).height(6.dp).clip(RoundedCornerShape(3.dp)).background(bar))
+                    }
                 }
             }
         }

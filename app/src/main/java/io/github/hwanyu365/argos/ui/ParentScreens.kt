@@ -195,7 +195,10 @@ private fun LiveLines(card: ChildCard, onLink: ((String) -> Unit)? = null) {
         !card.screenOn -> Text(stringResource(R.string.screen_off), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         card.appLabel == null -> Text(stringResource(R.string.no_app), style = MaterialTheme.typography.bodyLarge)
         else -> {
-            Text(card.appLabel, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                card.pkg?.let { AppIcon(it, card.appLabel, 40.dp) }
+                Text(card.appLabel, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            }
             card.elapsedMs?.let { Text(stringResource(R.string.using_for, durationText(it)), style = MaterialTheme.typography.bodyMedium) }
             (card.title ?: card.url)?.let { DetailText(it, DetailLink.of(card.pkg, card.title, card.url), onLink, MaterialTheme.typography.bodyMedium) }
         }

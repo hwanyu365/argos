@@ -35,4 +35,9 @@ class TimelineTest {
         val rows = TimelineRow.of(listOf(Session("a.x", 0, 1_000), Session("b.x", 0, 1_000)), mapOf("a,x" to "같음", "b,x" to "같음"))
         assertEquals(2, rows.map { it.key }.toSet().size)
     }
+
+    @Test
+    fun `TC#79 같은 앱·같은 시작의 기록이 두 번 오면 하나만 보여준다`() {
+        assertEquals(listOf("x"), TimelineRow.of(listOf(Session("c", 0, 1, title = "x"), Session("c", 0, 2, title = "y")), emptyMap()).map { it.detail })
+    }
 }

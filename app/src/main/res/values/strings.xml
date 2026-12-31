@@ -87,14 +87,27 @@
     <string name="more_options">더보기</string>
     <string name="today_empty">오늘은 아직 기록이 없어요</string>
     <string name="tab_timeline">타임라인</string>
-    <string name="timeline_today">오늘 (%1$d/%2$d)</string>
-    <string name="timeline_date">%1$d/%2$d</string>
+    <string name="timeline_today">오늘 %1$d월 %2$d일 (%3$s)</string>
+    <string name="timeline_date">%1$d월 %2$d일 (%3$s)</string>
     <string name="timeline_prev">이전 날</string>
     <string name="timeline_next">다음 날</string>
     <string name="timeline_empty">이 날은 기록이 없어요</string>
+    <!-- 요일처럼 코드로 만드는 글자를 문구와 같은 언어로 맞춘다. -->
+    <string name="resource_language">ko</string>
     <string name="sort_time">시간순</string>
     <string name="sort_duration">사용 시간순</string>
     <string name="sort_app">앱별</string>
+    <plurals name="timeline_visits">
+        <item quantity="other">%1$d번</item>
+    </plurals>
+    <plurals name="timeline_brief">
+        <item quantity="other">잠깐 쓴 기록 %1$d개</item>
+    </plurals>
+    <string name="timeline_go_today">오늘로</string>
+    <string name="expand">펼치기</string>
+    <string name="collapse">접기</string>
+    <string name="expanded">펼쳐짐</string>
+    <string name="collapsed">접힘</string>
     <string name="link_open">열기</string>
     <string name="link_confirm_title">부모 폰에서 열까요?</string>
     <string name="link_confirm_note">자녀 기기와 화면이 다를 수 있고, 이 폰의 방문·시청 기록에 남을 수 있어요. YouTube 앱 영상과 정확한 주소를 모르는 페이지는 제목으로 검색한 결과가 열려요.</string>
