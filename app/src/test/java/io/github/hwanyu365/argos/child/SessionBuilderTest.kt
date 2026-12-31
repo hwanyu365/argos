@@ -104,6 +104,24 @@ class SessionBuilderTest {
     }
 
     @Test
+    fun `TC#66 주소가 그대로인데 없던 제목이 붙으면 나누지 않는다`() {
+        val b = builder()
+        b.feed(listOf(ev(RESUMED, "web", 0)))
+        b.onDetail(Detail(url = "a.com"), 1_000)
+        assertEquals(emptyList<Session>(), b.onDetail(Detail(title = "제목", url = "a.com"), 4_000))
+        assertEquals(OpenSession("web", 0, Detail(title = "제목", url = "a.com")), b.current)
+    }
+
+    @Test
+    fun `TC#66 주소나 제목이 다른 값으로 바뀌면 나눈다`() {
+        val b = builder()
+        b.feed(listOf(ev(RESUMED, "web", 0)))
+        b.onDetail(Detail(url = "a.com"), 0)
+        assertEquals(listOf(Session("web", 0, 5_000, url = "a.com")), b.onDetail(Detail(title = "나", url = "b.com"), 5_000))
+        assertEquals(listOf(Session("web", 5_000, 9_000, title = "나", url = "b.com")), b.onDetail(Detail(title = "다", url = "b.com"), 9_000))
+    }
+
+    @Test
     fun `TC#17 이어서 받은 이벤트는 마지막 처리 시각 이후만 반영한다`() {
         val b = builder()
         b.feed(listOf(ev(RESUMED, "A", 0), ev(RESUMED, "B", 10_000)))

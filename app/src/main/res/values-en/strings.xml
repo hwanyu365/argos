@@ -73,11 +73,11 @@
     <string name="liveness_limited">Limited</string>
     <string name="optional_title">Optional</string>
     <string name="restricted_hint">On Android 13+, first turn on Settings &gt; Apps &gt; Argos &gt; ⋮ &gt; \'Allow restricted settings\'.</string>
-    <string name="perm_a11y">Accessibility (web address, Shorts title)</string>
-    <string name="perm_a11y_desc">Reads only the address in Chrome and Samsung Internet and YouTube Shorts titles</string>
+    <string name="perm_a11y">Accessibility (web address, search, Shorts title)</string>
+    <string name="perm_a11y_desc">Reads only addresses in Chrome and Samsung Internet, page titles in Chrome, Google app searches, and YouTube Shorts titles</string>
     <string name="perm_notif">Notification access (video title)</string>
     <string name="perm_notif_desc">Reads the title of the playing video. Notification contents are not read</string>
-    <string name="a11y_description">Reads only the address bar of Chrome and Samsung Internet and YouTube Shorts titles to show a guardian. No other app screens are read.</string>
+    <string name="a11y_description">Reads only addresses in Chrome and Samsung Internet, page titles in Chrome, Google app searches, and YouTube Shorts titles to show a guardian. No other app screens are read.</string>
     <string name="shorts_within">Shorts: %1$s of this</string>
     <string name="today_total">Screen time today</string>
     <string name="period_day_total">Screen time on %1$d/%2$d</string>
@@ -91,7 +91,10 @@
     <string name="timeline_prev">Previous day</string>
     <string name="timeline_next">Next day</string>
     <string name="timeline_empty">No records on this day</string>
+    <string name="sort_time">By time</string>
+    <string name="sort_duration">By duration</string>
+    <string name="sort_app">By app</string>
     <string name="link_open">Open</string>
     <string name="link_confirm_title">Open on this phone?</string>
-    <string name="link_confirm_note">It may differ from what the child saw and will be saved in this phone history. YouTube app videos open as a title search.</string>
+    <string name="link_confirm_note">It may differ from what the child saw and will be saved in this phone history. YouTube app videos and pages without an exact address open as a title search.</string>
 </resources>

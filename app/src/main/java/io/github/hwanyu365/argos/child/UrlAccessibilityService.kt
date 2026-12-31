@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * X#0·X#1b·X#2: 지원 브라우저 주소와 YouTube Shorts 제목만 읽는다.
+ * X#0: 지원 브라우저의 주소, Chrome 의 페이지 제목, Google 앱 검색어, YouTube Shorts 제목만 읽는다.
  * 대상 앱은 res/xml/accessibility_service.xml 에서 OS 수준으로 한정되고, 읽은 값은 메모리에만 두어 감시 루프가 가져간다.
  */
 class UrlAccessibilityService : AccessibilityService() {

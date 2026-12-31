@@ -1,10 +1,10 @@
 # argos
 
-An app that lets a parent's Android device see the **app currently in use**, the **video title and web address** being viewed, and **per-app usage time over the past month** on a child's Android device.
+An app that lets a parent's Android device see the **app currently in use**, the **video title, web page and Google search** being viewed, and **per-app usage time over the past month** on a child's Android device.
 
 - There is no server. It runs on a single free (Spark) Firebase project that you create yourself
 - The child's device always shows a notification that it is being monitored
-- Because it reads browser addresses through an accessibility service, it can't be published on the Play Store; install the APK directly
+- Because it reads browser addresses, page titles and Google searches through an accessibility service, it can't be published on the Play Store; install the APK directly
 
 > Status: in development. Requirements and behavior rules are in [docs/specification.md](docs/specification.md).
 
@@ -60,7 +60,7 @@ If you build without the settings, the app shows a "Firebase setup required" scr
      adb shell appops set io.github.hwanyu365.argos GET_USAGE_STATS allow
      # Allow restricted settings: without this, accessibility enabled via adb turns off on reboot
      adb shell cmd appops set io.github.hwanyu365.argos ACCESS_RESTRICTED_SETTINGS allow
-     # Optional: video title and web address (if other accessibility services exist, join them with ':')
+     # Optional: video title, web page and Google search (if other accessibility services exist, join them with ':')
      adb shell settings put secure enabled_accessibility_services io.github.hwanyu365.argos/io.github.hwanyu365.argos.child.UrlAccessibilityService
      adb shell cmd notification allow_listener io.github.hwanyu365.argos/io.github.hwanyu365.argos.child.MediaListenerService
      ```
