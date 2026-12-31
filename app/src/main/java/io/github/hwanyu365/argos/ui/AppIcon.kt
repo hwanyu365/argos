@@ -23,11 +23,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.core.graphics.drawable.toBitmap
+import java.util.Optional
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val ICON_PX = 144
-private val cache = LruCache<String, Bitmap>(64)
+
+// 부모 기기에 없는 앱도 기억한다 → 목록에 다시 나올 때마다 조회하지 않는다.
+private val cache = LruCache<String, Optional<Bitmap>>(128)
 
 /** FR#25: 부모 기기에 같은 앱이 있으면 그 아이콘, 없으면 이름 첫 글자. 옆에 앱 이름이 있으므로 화면 낭독에서는 뺀다. */
 @Composable
@@ -44,10 +47,10 @@ private fun AppIconOf(pkg: String, label: String, size: Dp, modifier: Modifier) 
     val pm = LocalContext.current.packageManager
     val icon by produceState(cache.get(pkg), pkg) {
         if (value == null) {
-            value = withContext(Dispatchers.IO) { runCatching { pm.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX) }.getOrNull() }?.also { cache.put(pkg, it) }
+            value = withContext(Dispatchers.IO) { Optional.ofNullable(runCatching { pm.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX) }.getOrNull()) }.also { cache.put(pkg, it) }
         }
     }
-    val bitmap = icon
+    val bitmap = icon?.orElse(null)
     if (bitmap != null) {
         Image(bitmap.asImageBitmap(), contentDescription = null, modifier = modifier.size(size))
     } else {
