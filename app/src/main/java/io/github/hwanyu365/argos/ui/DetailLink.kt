@@ -26,9 +26,9 @@ object DetailLink {
         if (url != null) {
             val link = web(url) ?: return null
             // 호스트만 알면 주소로는 사이트 첫 화면이 열리므로, 보던 페이지를 제목으로 찾는다.
-            return if (text != null && isHostOnly(link)) search(GOOGLE_SEARCH, text) else link
+            return if (text != null && !DetailExtractor.isPlayed(title) && isHostOnly(link)) search(GOOGLE_SEARCH, text) else link
         }
-        if (pkg == DetailExtractor.GOOGLE) return text?.let { search(GOOGLE_SEARCH, it) }
+        if (pkg == DetailExtractor.GOOGLE) return text?.takeUnless { DetailExtractor.isPlayed(it) }?.let { search(GOOGLE_SEARCH, it) }
         // YouTube 앱은 영상 ID 를 주지 않으므로 제목으로 검색한다 (GH-47 실측).
         if (pkg != DetailExtractor.YOUTUBE || title == null) return null
         val query = title.removePrefix("${DetailExtractor.SHORTS} · ").takeIf { it.isNotBlank() && title != DetailExtractor.SHORTS } ?: return null

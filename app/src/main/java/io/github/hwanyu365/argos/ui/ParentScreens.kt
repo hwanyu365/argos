@@ -200,7 +200,13 @@ private fun LiveLines(card: ChildCard, onLink: ((String) -> Unit)? = null) {
                 Text(card.appLabel, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             }
             card.elapsedMs?.let { Text(stringResource(R.string.using_for, durationText(it)), style = MaterialTheme.typography.bodyMedium) }
-            (card.title ?: card.url)?.let { DetailText(it, DetailLink.of(card.pkg, card.title, card.url), onLink, MaterialTheme.typography.bodyMedium) }
+            card.detailLines(full = onLink != null).forEachIndexed { i, line ->
+                if (i == 0) {
+                    DetailText(line, DetailLink.of(card.pkg, card.title, card.url), onLink, MaterialTheme.typography.bodyMedium)
+                } else {
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
     // S#9: PiP 로 함께 보이는 앱. 현재 앱이 없을 때(홈 화면 위 PiP)도 보여준다.
@@ -351,7 +357,6 @@ internal fun ChildDetail(repo: FamilyRepository, fid: String, uid: String, onBac
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             val card = ChildCard.of(member?.name.orEmpty(), c?.live, c?.updatedAt, family.apps, now, c?.usageGranted ?: true, c?.detailsGranted ?: true)
                             LiveLines(card) { opening = it }
-                            card.url?.takeIf { card.title != null }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }

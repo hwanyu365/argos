@@ -29,6 +29,9 @@ object DetailExtractor {
     // X#7: 검색 결과 화면에만 있고 입력 중에는 없는 노드라, 입력 중인 글자를 읽지 않는다.
     private const val GOOGLE_QUERY = "$GOOGLE:id/googleapp_srp_search_box"
     const val SHORTS = "Shorts"
+
+    /** X#4: 페이지 제목이나 검색어가 아니라 그 안에서 재생된 영상의 제목이라는 표시. */
+    const val PLAYED = "▶ "
     private const val SHORTS_FOOTER = "$YOUTUBE:id/reel_player_footer_container"
 
     /** 접근성 서비스 설정의 대상 앱. OS 가 이 앱들의 화면만 전달하므로 X#0 이 코드가 아니라 설정으로도 보장된다. */
@@ -37,8 +40,9 @@ object DetailExtractor {
     // 화면에 보이지 않는 방향 제어 문자 (삼성 인터넷이 주소 앞에 붙인다).
     private val BIDI = Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069]")
 
-    /** X#1: 포그라운드 앱의 재생 중인 미디어 제목. */
+    /** X#1: 포그라운드 앱의 재생 중인 미디어 제목. 브라우저·Google 앱의 제목 자리는 페이지 제목·검색어이므로 표시를 붙인다 (X#4). */
     fun mediaTitle(foreground: String, sessions: List<MediaInfo>): String? = sessions.firstOrNull { it.pkg == foreground && it.playing && !it.title.isNullOrBlank() }?.title
+        ?.let { title -> if (foreground == GOOGLE || foreground in URL_BARS) unmark(title)?.takeUnless { looksLikeAddress(it.trim()) }?.let { PLAYED + it } else title }
 
     /** X#0·X#1b·X#2·X#3: 지원 앱이 아니면 아무것도 읽지 않는다(null). */
     fun fromScreen(pkg: String, root: UiNode): Detail? {
@@ -75,7 +79,9 @@ object DetailExtractor {
         return Detail(url = sanitizeUrl(title.replace(SCHEME, "").takeIf { startsAt(it, address) } ?: address))
     }
 
-    private fun isAddress(title: String, host: String): Boolean = title.replace(SCHEME, "").let { it != title || startsAt(it, host) || ADDRESS.matches(it) }
+    private fun isAddress(title: String, host: String): Boolean = looksLikeAddress(title) || startsAt(title, host)
+
+    private fun looksLikeAddress(title: String): Boolean = SCHEME.containsMatchIn(title) || ADDRESS.matches(title)
 
     private fun startsAt(address: String, host: String): Boolean = address.startsWith(host) && address.getOrNull(host.length).let { it == null || it in "/?#" }
 
@@ -95,12 +101,23 @@ object DetailExtractor {
     /** X#1b 가 붙인 Shorts 표시인지. 일반 영상 제목이 우연히 'Shorts' 로 시작하는 경우와 구분한다. */
     fun isShortsTitle(title: String?): Boolean = title == SHORTS || title?.startsWith("$SHORTS · ") == true
 
-    /** X#1b: 미디어 세션 제목이 있으면 그것을, 없으면 화면에서 읽은 제목을 쓴다. 브라우저 주소는 함께 남긴다 (웹 영상 재생 중에도 주소가 보이게). */
+    /** X#4: 페이지 안 광고도 미디어 세션을 만들므로, 화면에서 읽은 제목을 앞세우고 영상 제목은 구분해 남긴다. */
     fun combine(mediaTitle: String?, screen: Detail?): Detail {
+        val url = screen?.url ?: return Detail(title = if (isShortsTitle(screen?.title) && mediaTitle != null && !isPlayed(mediaTitle)) mediaTitle else screen?.title?.let(::unmark) ?: mediaTitle)
+        if (screen.title != null) return Detail(unmark(screen.title), url)
         // 제목 없는 페이지의 미디어 제목이 주소일 수 있다 (X#2b 와 같은 이유로 쓰지 않는다).
-        val media = mediaTitle?.takeUnless { screen?.url != null && isAddress(it.trim(), screen.url.substringBefore('/').substringBefore('?')) }
-        return Detail(title = media ?: screen?.title, url = screen?.url)
+        val media = mediaTitle?.let(::unmark)?.takeUnless { isAddress(it.trim(), hostOf(url)) } ?: return Detail(url = url)
+        return Detail(if (isYouTube(url)) media else PLAYED + media, url)
     }
+
+    fun isPlayed(title: String?): Boolean = title?.startsWith(PLAYED) == true
+
+    // 페이지가 스스로 붙인 표시로 영상 기록처럼 보이지 않게 한다.
+    private fun unmark(title: String): String? = generateSequence(title) { it.removePrefix(PLAYED) }.first { !isPlayed(it) }.takeIf { it.isNotBlank() }
+
+    private fun hostOf(url: String): String = url.replace(SCHEME, "").substringBefore('/').substringBefore('?')
+
+    private fun isYouTube(url: String): Boolean = hostOf(url).lowercase().let { it == "youtube.com" || it.endsWith(".youtube.com") || it == "youtu.be" }
 
     /** X#0: 웹 페이지 본문으로는 내려가지 않는다. */
     private fun find(node: UiNode, pred: (UiNode) -> Boolean): UiNode? = when {

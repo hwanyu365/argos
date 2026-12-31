@@ -111,4 +111,32 @@ class TimelineBlockTest {
     fun `TC#78 앱 이름 첫 글자는 이모지도 온전히 자르고 영문은 대문자로 쓴다`() {
         assertEquals(listOf("🎮", "대", "E", ""), listOf("🎮게임", "대화방", "example", "").map { initialOf(it) })
     }
+
+    @Test
+    fun `TC#82 앱을 펼치면 같은 내용을 합쳐 합계순으로 보여주고 상세 없는 기록은 끝에 둔다`() {
+        val rows = listOf(
+            row("a", 0, min, "x.com", link = "x"),
+            row("a", min, 9 * min),
+            row("b", 9 * min, 10 * min),
+            row("a", 10 * min, 13 * min, "y.com", link = "y"),
+            row("a", 13 * min, 17 * min, "x.com", link = "x"),
+            row("a", 17 * min, 18 * min, "x.com", "▶ 영상", "x")
+        )
+        val contents = AppUsage.of(rows).first { it.pkg == "a" }.contents
+        assertEquals(listOf("x.com", "y.com", "x.com", null), contents.map { it.row.detail })
+        assertEquals(listOf(5 * min, 3 * min, min, 8 * min), contents.map { it.durationMs })
+        assertEquals(listOf(2, 1, 1, 1), contents.map { it.count })
+        assertEquals(0L to 17 * min, contents.first().let { it.row.start to it.end })
+    }
+
+    @Test
+    fun `TC#82 상세가 하나도 없는 앱은 합치지 않는다`() {
+        assertEquals(emptyList<AppContent>(), AppUsage.of(listOf(row("a", 0, min), row("a", 20 * min, 21 * min))).single().contents)
+    }
+
+    @Test
+    fun `TC#82 제목이 같아도 주소가 다르면 따로 두고, 합계가 같으면 먼저 시작한 것부터 보여준다`() {
+        val rows = listOf(row("a", 0, min, "홈", "y.com"), row("a", min, 2 * min, "홈", "x.com"))
+        assertEquals(listOf("y.com", "x.com"), AppUsage.of(rows).single().contents.map { it.row.site })
+    }
 }

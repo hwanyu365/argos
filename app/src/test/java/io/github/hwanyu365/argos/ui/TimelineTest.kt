@@ -40,4 +40,27 @@ class TimelineTest {
     fun `TC#79 같은 앱·같은 시작의 기록이 두 번 오면 하나만 보여준다`() {
         assertEquals(listOf("x"), TimelineRow.of(listOf(Session("c", 0, 1, title = "x"), Session("c", 0, 2, title = "y")), emptyMap()).map { it.detail })
     }
+
+    @Test
+    fun `TC#81 페이지에서 재생된 영상은 주소를 앞에, 영상 제목을 아래에 보여주고 주소를 연다`() {
+        val row = TimelineRow.of(listOf(Session("c", 0, 1, title = "▶ 영상", url = "b.com")), emptyMap()).single()
+        assertEquals(listOf("b.com", "▶ 영상", "https://b.com"), listOf(row.detail, row.site, row.link))
+    }
+
+    @Test
+    fun `TC#81 재생 표시가 붙은 Google 앱 제목은 링크가 없고, YouTube 앱 제목은 그대로 검색한다`() {
+        assertEquals(null, DetailLink.of("com.google.android.googlequicksearchbox", "▶ 영상", null))
+        assertEquals("https://www.youtube.com/results?search_query=%E2%96%B6+a", DetailLink.of("com.google.android.youtube", "▶ a", null))
+    }
+
+    @Test
+    fun `TC#81 자녀 카드는 재생된 영상일 때만, 실시간 탭은 늘 주소를 함께 보여준다`() {
+        fun card(title: String?, url: String?) = ChildCard("", null, null, null, title, url, true, null)
+        val played = card("▶ 영상", "b.com")
+        assertEquals(listOf("b.com", "▶ 영상"), played.detailLines(full = false))
+        assertEquals(listOf("b.com", "▶ 영상"), played.detailLines(full = true))
+        assertEquals(listOf("제목"), card("제목", "b.com").detailLines(full = false))
+        assertEquals(listOf("제목", "b.com"), card("제목", "b.com").detailLines(full = true))
+        assertEquals(emptyList<String>(), card(null, null).detailLines(full = true))
+    }
 }

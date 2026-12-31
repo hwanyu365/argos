@@ -27,7 +27,7 @@ data class TimelineVisit(val rows: List<TimelineRow>) {
         buildList {
             rows.forEach { row ->
                 val last = lastOrNull()
-                if (last != null && last.row.sameContent(row)) {
+                if (last != null && last.row.content == row.content) {
                     set(lastIndex, last.copy(end = maxOf(last.end, row.end), durationMs = last.durationMs + row.durationMs))
                 } else {
                     add(TimelineEntry(row, row.end, row.durationMs))
@@ -35,8 +35,6 @@ data class TimelineVisit(val rows: List<TimelineRow>) {
             }
         }
     }
-
-    private fun TimelineRow.sameContent(o: TimelineRow) = detail == o.detail && site == o.site && link == o.link
 
     companion object {
         fun of(rows: List<TimelineRow>): List<TimelineVisit> {
@@ -75,8 +73,19 @@ data class TimelineBlock(val visits: List<TimelineVisit>, val brief: Boolean) {
     }
 }
 
+/** 앱을 펼쳤을 때의 한 줄. [row] 는 처음 기록, [durationMs] 는 실제 사용 시간의 합이다. */
+data class AppContent(val row: TimelineRow, val count: Int, val end: Long, val durationMs: Long)
+
 /** FR#22 앱별 보기의 한 줄. */
 data class AppUsage(val pkg: String, val label: String, val totalMs: Long, val visits: List<TimelineVisit>, val rows: List<TimelineRow>) {
+    /** 상세가 하나도 없으면 합쳐도 앱 줄과 같은 내용이라 비워 둔다. */
+    val contents: List<AppContent> by lazy {
+        if (rows.all { it.detail == null }) return@lazy emptyList()
+        visits.flatMap { it.entries }.groupBy { it.row.content }.values
+            .map { same -> AppContent(same.first().row, same.size, same.maxOf { it.end }, same.sumOf { it.durationMs }) }
+            .sortedWith(compareBy<AppContent> { it.row.detail == null }.thenByDescending { it.durationMs }.thenBy { it.row.start })
+    }
+
     companion object {
         fun of(rows: List<TimelineRow>): List<AppUsage> {
             // 다른 앱이 끼어든 것까지 세야 하므로 앱으로 나누기 전에 묶는다.

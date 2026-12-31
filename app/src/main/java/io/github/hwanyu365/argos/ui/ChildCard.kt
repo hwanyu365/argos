@@ -1,5 +1,6 @@
 package io.github.hwanyu365.argos.ui
 
+import io.github.hwanyu365.argos.child.DetailExtractor
 import io.github.hwanyu365.argos.child.Live
 import io.github.hwanyu365.argos.data.PkgKey
 
@@ -44,6 +45,12 @@ data class ChildCard(
     val pipElapsedMs: Long? = null,
     val pkg: String? = null
 ) {
+    /** FR#17: 카드는 첫 줄만([full] 이 아님) 보여준다. 재생된 영상은 첫 줄이 주소라 영상 제목까지 보여준다. */
+    fun detailLines(full: Boolean): List<String> {
+        val (detail, below) = detailLines(title, url)
+        return listOfNotNull(detail, below?.takeIf { full || DetailExtractor.isPlayed(it) })
+    }
+
     companion object {
         fun serverNow(localNow: Long, offsetMs: Long) = localNow + offsetMs
 

@@ -113,6 +113,27 @@ class SessionBuilderTest {
     }
 
     @Test
+    fun `TC#83 보던 페이지에서 영상이 재생되면 그때부터 따로 기록한다`() {
+        val builder = SessionBuilder(emptySet(), current = OpenSession("c", 0, Detail(url = "a.com")))
+        assertEquals(listOf(Session("c", 0, 600_000, url = "a.com")), builder.onDetail(Detail("▶ 광고", "a.com"), 600_000))
+        assertEquals(OpenSession("c", 600_000, Detail("▶ 광고", "a.com")), builder.current)
+    }
+
+    @Test
+    fun `TC#83 상세 없이 보던 화면에서 영상이 재생돼도 그때부터 따로 기록한다`() {
+        val builder = SessionBuilder(emptySet(), current = OpenSession("g", 0))
+        assertEquals(listOf(Session("g", 0, 600_000)), builder.onDetail(Detail("▶ 영상"), 600_000))
+        assertEquals(OpenSession("g", 600_000, Detail("▶ 영상")), builder.current)
+    }
+
+    @Test
+    fun `TC#83 YouTube 앱의 제목은 재생 표시처럼 시작해도 나누지 않는다`() {
+        val builder = SessionBuilder(emptySet(), current = OpenSession(DetailExtractor.YOUTUBE, 0))
+        assertEquals(emptyList<Session>(), builder.onDetail(Detail("▶ 영상"), 3_000))
+        assertEquals(OpenSession(DetailExtractor.YOUTUBE, 0, Detail("▶ 영상")), builder.current)
+    }
+
+    @Test
     fun `TC#66 주소나 제목이 다른 값으로 바뀌면 나눈다`() {
         val b = builder()
         b.feed(listOf(ev(RESUMED, "web", 0)))
