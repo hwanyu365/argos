@@ -5,10 +5,13 @@ import io.github.hwanyu365.argos.child.Session
 import io.github.hwanyu365.argos.data.PkgKey
 
 /** FR#17 보여줄 상세와 그 아래 줄. 제목이 주소보다 내용을 잘 보여주므로 앞에 두되, 페이지에서 재생된 영상은 무엇을 봤는지가 주소라 뒤에 둔다. */
-fun detailLines(title: String?, url: String?): Pair<String?, String?> = when {
-    title == null || url == null -> (title ?: url) to null
-    DetailExtractor.isPlayed(title) -> url to title
-    else -> title to url
+fun detailLines(title: String?, url: String?): Pair<String?, String?> {
+    val address = url?.let(DetailLink::readable)
+    return when {
+        title == null || address == null -> (title ?: address) to null
+        DetailExtractor.isPlayed(title) -> address to title
+        else -> title to address
+    }
 }
 
 /** FR#17 타임라인 한 줄. [detail]·[site] 는 [detailLines] 의 두 줄이다. */

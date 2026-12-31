@@ -63,4 +63,39 @@ class TimelineTest {
         assertEquals(listOf("제목", "b.com"), card("제목", "b.com").detailLines(full = true))
         assertEquals(emptyList<String>(), card(null, null).detailLines(full = true))
     }
+
+    private fun shown(url: String) = TimelineRow.of(listOf(Session("com.android.chrome", 0, 1, url = url)), emptyMap()).single().detail
+
+    @Test
+    fun `TC#85 주소의 공백과 ASCII 밖의 글자는 풀어서 보여준다`() {
+        assertEquals("b.com/w/고양이 a", shown("b.com/w/%EA%B3%A0%EC%96%91%EC%9D%B4%20a"))
+        assertEquals("b.com/①e\u0301", shown("b.com/%E2%91%A0e%CC%81"))
+        assertEquals("b.com/w/ジョ《é》😀", shown("b.com/w/%e3%82%b8%E3%83%A7%E3%80%8A%C3%A9%E3%80%8B%F0%9F%98%80"))
+    }
+
+    @Test
+    fun `TC#85 구조를 바꾸거나 보이지 않는 글자와 잘못된 인코딩은 그대로 둔다`() {
+        listOf(
+            "b.com/%2F%3F%23%40%25%41", "b.com/%2520", "b.com/%0A%00%C2%85", "b.com/%E2%80%AEa%E2%80%8B", "b.com/%C2%A0%E3%80%80%E2%80%A8",
+            "b.com/%EA%B3", "b.com/%ED%A0%80", "b.com/%E0%80%AF", "b.com/%EF%BF%BF", "b.com/100%", "b.com/%zz", "b.com/%E\uD835\uDFD8%80%80", "b.com/%C\u0663%A9"
+        ).forEach { assertEquals(it, shown(it)) }
+        assertEquals("b.com/고%EA%B3", shown("b.com/%EA%B3%A0%EA%B3"))
+    }
+
+    @Test
+    fun `TC#85 링크와 확인 창은 자녀가 올린 주소 그대로다`() {
+        val url = "b.com/w/a%20%EA%B3%A0"
+        val row = TimelineRow.of(listOf(Session("com.android.chrome", 0, 1, title = "t", url = url)), emptyMap()).single()
+        assertEquals("b.com/w/a 고", row.site)
+        assertEquals("https://$url", row.link)
+        assertEquals("https://$url", DetailLink.display(row.link!!))
+    }
+
+    @Test
+    fun `TC#85 자녀 카드와 실시간 탭도 주소를 풀고 제목은 그대로 둔다`() {
+        fun card(title: String?) = ChildCard("", null, null, null, title, "b.com/a%20b", true, null)
+        assertEquals(listOf("b.com/a b"), card(null).detailLines(full = false))
+        assertEquals(listOf("100%20", "b.com/a b"), card("100%20").detailLines(full = true))
+        assertEquals(listOf("b.com/a b", "▶ 100%20"), card("▶ 100%20").detailLines(full = true))
+    }
 }
