@@ -8,4 +8,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/a11y_description"
     android:notificationTimeout="1000"
-    android:packageNames="com.android.chrome,com.sec.android.app.sbrowser,com.google.android.youtube" />
+    android:packageNames="com.android.chrome,com.sec.android.app.sbrowser,com.google.android.googlequicksearchbox,com.google.android.youtube" />

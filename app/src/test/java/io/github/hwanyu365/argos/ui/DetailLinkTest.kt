@@ -7,6 +7,7 @@ import org.junit.Test
 class DetailLinkTest {
     private val yt = "com.google.android.youtube"
     private val chrome = "com.android.chrome"
+    private val google = "com.google.android.googlequicksearchbox"
 
     @Test
     fun `TC#59 주소는 https 링크로 열고 이미 http(s) 면 그대로 둔다`() {
@@ -47,6 +48,28 @@ class DetailLinkTest {
         assertEquals("https://www.youtube.com/results?search_query=ab", DetailLink.display("https://www.youtube.com/results?search_query=a%0A%E2%80%AEb"))
         // 자녀가 올린 주소는 풀지 않는다 → 줄바꿈·경로 구분자로 확인 창을 속일 수 없다.
         assertEquals("https://evil.com/%0Aok%2Fgoogle.com", DetailLink.display("https://evil.com/%0Aok%2Fgoogle.com"))
+    }
+
+    @Test
+    fun `TC#68 호스트뿐인 주소에 제목이 있거나 Google 앱 검색어면 Google 검색 링크로 연다`() {
+        assertEquals("https://www.google.com/search?q=%EA%B3%A0%EC%96%91%EC%9D%B4+-+wiki", DetailLink.of(chrome, "고양이 - wiki", "namu.wiki"))
+        assertEquals("https://www.google.com/search?q=t", DetailLink.of(chrome, "t", "https://namu.wiki/"))
+        assertEquals("https://namu.wiki/w/a", DetailLink.of(chrome, "t", "namu.wiki/w/a"))
+        assertEquals("https://namu.wiki", DetailLink.of(chrome, " ", "namu.wiki"))
+        assertEquals("https://www.google.com/search?q=a%26b", DetailLink.of(google, "a&b", null))
+        assertNull(DetailLink.of(google, null, null))
+        assertNull(DetailLink.of(google, " ", null))
+    }
+
+    @Test
+    fun `TC#68 링크를 만들 수 없는 주소면 제목이 있어도 링크를 만들지 않는다`() {
+        assertNull(DetailLink.of(chrome, "제목", "intent://scan"))
+        assertNull(DetailLink.of(chrome, "제목", "https://google.com@evil.com"))
+    }
+
+    @Test
+    fun `TC#68 확인 창은 Google 검색어를 풀고 제어·방향 문자를 뺀다`() {
+        assertEquals("https://www.google.com/search?q=고양이 ab", DetailLink.display("https://www.google.com/search?q=%EA%B3%A0%EC%96%91%EC%9D%B4+a%0A%E2%80%AEb"))
     }
 
     @Test

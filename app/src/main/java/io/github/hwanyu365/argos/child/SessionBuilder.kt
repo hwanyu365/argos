@@ -67,11 +67,12 @@ class SessionBuilder(
         lastEventTs = from
     }
 
-    /** S#7: 상세가 다른 값으로 바뀌면 나눈다. 상세가 없던 세션에 처음 붙는 값은 늦게 도착한 메타데이터라 그대로 붙인다. */
+    /** S#7: 상세가 다른 값으로 바뀌면 나눈다. 상세가 없던 세션에 처음 붙는 값과, 같은 주소에 뒤늦게 붙는 제목은 늦게 도착한 메타데이터라 그대로 붙인다. */
     fun onDetail(detail: Detail, ts: Long): List<Session> {
         val open = current ?: return emptyList()
         if (open.detail == detail) return emptyList()
-        if (open.detail.isEmpty) {
+        val lateTitle = open.detail.title == null && open.detail.url != null && open.detail.url == detail.url
+        if (open.detail.isEmpty || lateTitle) {
             current = open.copy(detail = detail)
             return emptyList()
         }

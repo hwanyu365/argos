@@ -20,7 +20,14 @@ class TimelineTest {
     fun `TC#32 상세는 제목을 우선하고 없으면 주소를 쓴다`() {
         val rows = TimelineRow.of(listOf(Session("c", 0, 1_000, url = "a.com"), Session("d", 2_000, 3_000, title = "t", url = "b.com")), emptyMap())
         assertEquals(listOf("a.com", "t"), rows.map { it.detail })
-        assertEquals(listOf("https://a.com", "https://b.com"), rows.map { it.link })
+        assertEquals(listOf("https://a.com", "https://www.google.com/search?q=t"), rows.map { it.link })
+    }
+
+    @Test
+    fun `TC#69 제목과 주소가 모두 있으면 주소를 따로 보여주고, 하나뿐이면 한 줄만 보여준다`() {
+        val rows = TimelineRow.of(listOf(Session("c", 0, 1, title = "t", url = "b.com"), Session("c", 1, 2, url = "a.com"), Session("c", 2, 3, title = "t")), emptyMap())
+        assertEquals(listOf("t", "a.com", "t"), rows.map { it.detail })
+        assertEquals(listOf("b.com", null, null), rows.map { it.site })
     }
 
     @Test

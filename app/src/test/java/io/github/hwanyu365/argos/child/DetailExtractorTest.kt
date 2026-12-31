@@ -8,6 +8,10 @@ class DetailExtractorTest {
     private fun n(id: String? = null, text: String? = null, desc: String? = null, focused: Boolean = false, cls: String? = null, vararg kids: UiNode) = TestNode(id, text, desc, focused, cls, kids.toList())
 
     private val youtube = "com.google.android.youtube"
+    private val google = "com.google.android.googlequicksearchbox"
+    private val chrome = "com.android.chrome"
+
+    private fun customTab(title: String?, host: String) = n(kids = arrayOf(n("$chrome:id/title_bar", text = title), n("$chrome:id/url_bar", text = host)))
 
     @Test
     fun `TC#22 포그라운드 앱의 재생 중인 미디어 제목만 쓴다`() {
@@ -112,15 +116,78 @@ class DetailExtractorTest {
     }
 
     @Test
-    fun `TC#44 지원 브라우저·YouTube 가 아닌 앱의 화면은 읽지 않는다`() {
+    fun `TC#44 지원 브라우저·Google·YouTube 가 아닌 앱의 화면은 읽지 않는다`() {
         val root = n(kids = arrayOf(n("com.kakao.talk:id/message", text = "비밀 메시지"), n(desc = "대화방")))
         assertNull(DetailExtractor.fromScreen("com.kakao.talk", root))
         assertNull(DetailExtractor.fromScreen(youtube, n(kids = arrayOf(n(text = "일반 영상 화면")))))
     }
 
     @Test
+    fun `TC#63 다른 앱이 연 페이지는 제목과 호스트를 함께 기록한다`() {
+        assertEquals(Detail(title = "고양이 - 나무위키", url = "namu.wiki"), DetailExtractor.fromScreen(chrome, customTab("고양이 - 나무위키", "namu.wiki")))
+        assertEquals(Detail(title = "Node.js", url = "nodejs.org"), DetailExtractor.fromScreen(chrome, customTab("Node.js", "nodejs.org")))
+        assertEquals(Detail(title = "Q.무엇인가?", url = "a.com"), DetailExtractor.fromScreen(chrome, customTab("Q.무엇인가?", "a.com")))
+        assertEquals(Detail(title = "제목", url = "a.com"), DetailExtractor.fromScreen(chrome, customTab("\u200E제목 ", "a.com")))
+    }
+
+    @Test
+    fun `TC#63 제목 자리에 주소가 나오면 제목으로 쓰지 않고 정리한 주소로 기록한다`() {
+        assertEquals(Detail(url = "google.com/robots.txt"), DetailExtractor.fromScreen(chrome, customTab("google.com/robots.txt?token=abc", "google.com")))
+        assertEquals(Detail(url = "a.com/x"), DetailExtractor.fromScreen(chrome, customTab("https://a.com/x?token=abc#t", "a.com")))
+        assertEquals(Detail(url = "a.com/reset/…"), DetailExtractor.fromScreen(chrome, customTab("a.com/reset/aB3dE5fG7hJ9kL1mN3pQ5rS7tU9", "a.com")))
+        assertEquals(Detail(url = "a.com"), DetailExtractor.fromScreen(chrome, customTab("a.com?token=abc", "a.com")))
+        // 점이 없는 호스트와, 공백이 풀려 보이는 쿼리.
+        assertEquals(Detail(url = "intranet/x"), DetailExtractor.fromScreen(chrome, customTab("intranet/x?token=abc", "intranet")))
+        assertEquals(Detail(url = "a.com/x"), DetailExtractor.fromScreen(chrome, customTab("a.com/x?token=abc def", "a.com")))
+        assertEquals(Detail(url = "localhost:8080/x"), DetailExtractor.fromScreen(chrome, customTab("localhost:8080/x?token=abc", "localhost:8080")))
+    }
+
+    @Test
+    fun `TC#63 다른 호스트의 주소·빈 제목·호스트와 같은 제목은 버리고 호스트만 남긴다`() {
+        listOf("b.com/x?token=abc", "a.com.evil.net/x?token=abc", "https://b.com", "", " ", null, "a.com", "https://a.com").forEach {
+            assertEquals("$it", Detail(url = "a.com"), DetailExtractor.fromScreen(chrome, customTab(it, "a.com")))
+        }
+    }
+
+    @Test
+    fun `TC#63 브라우저의 미디어 제목이 주소면 쓰지 않는다`() {
+        assertEquals(Detail(url = "a.com"), DetailExtractor.combine(mediaTitle = "a.com/v?token=abc", screen = Detail(url = "a.com")))
+        assertEquals(Detail(title = "제목", url = "intranet"), DetailExtractor.combine(mediaTitle = "https://b.com/v?token=abc", screen = Detail(title = "제목", url = "intranet")))
+    }
+
+    @Test
+    fun `TC#64 Google 앱 검색 결과 화면의 검색어를 읽는다`() {
+        val box = n("$google:id/googleapp_srp_search_box", kids = arrayOf(n(cls = "View", kids = arrayOf(n(text = "고양이 키우기"), n(desc = "음성 검색")))))
+        assertEquals(Detail(title = "고양이 키우기"), DetailExtractor.fromScreen(google, n(kids = arrayOf(box))))
+    }
+
+    @Test
+    fun `TC#64 입력 중이거나 검색 결과가 아닌 Google 앱 화면은 읽지 않는다`() {
+        assertNull(DetailExtractor.fromScreen(google, n(kids = arrayOf(n("$google:id/googleapp_search_box", text = "입력 중", focused = true, cls = "EditText")))))
+        assertNull(DetailExtractor.fromScreen(google, n(kids = arrayOf(n(text = "검색", cls = "TextView")))))
+        assertNull(DetailExtractor.fromScreen(google, n(kids = arrayOf(n("$google:id/googleapp_srp_search_box", kids = arrayOf(n(text = "입력 중", focused = true)))))))
+        assertNull(DetailExtractor.fromScreen(google, n(kids = arrayOf(n("$google:id/googleapp_srp_search_box", kids = arrayOf(n(desc = "음성 검색")))))))
+    }
+
+    @Test
+    fun `TC#65 웹 페이지 본문은 펼치지 않는다`() {
+        val web = object : UiNode {
+            override val viewId: String? = null
+            override val text: String? = null
+            override val desc: String? = null
+            override val focused = false
+            override val cls = "WebView"
+            override val children: List<UiNode> get() = throw AssertionError("본문을 펼쳤다")
+        }
+        val bar = n("$chrome:id/url_bar", text = "a.com")
+        assertEquals(Detail(url = "a.com"), DetailExtractor.fromScreen(chrome, n(kids = arrayOf(web, bar))))
+        assertNull(DetailExtractor.fromScreen(chrome, n(kids = arrayOf(web))))
+        assertNull(DetailExtractor.fromScreen(google, n(kids = arrayOf(web))))
+    }
+
+    @Test
     fun `TC#44 지원 앱만 접근성 대상으로 등록한다`() {
-        assertEquals(setOf("com.android.chrome", "com.sec.android.app.sbrowser", youtube), DetailExtractor.WATCHED_PACKAGES)
+        assertEquals(setOf("com.android.chrome", "com.sec.android.app.sbrowser", google, youtube), DetailExtractor.WATCHED_PACKAGES)
     }
 }
 

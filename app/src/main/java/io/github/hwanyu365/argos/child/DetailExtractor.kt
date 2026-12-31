@@ -12,20 +12,27 @@ interface UiNode {
 
 data class MediaInfo(val pkg: String, val playing: Boolean, val title: String?)
 
-/** spec §6.3. 읽는 범위는 X#0 으로 한정한다: 지원 브라우저 주소창, YouTube Shorts 제목. */
+/** spec §6.3. 읽는 범위는 X#0 으로 한정한다. */
 object DetailExtractor {
     const val YOUTUBE = "com.google.android.youtube"
+    const val GOOGLE = "com.google.android.googlequicksearchbox"
 
     // X#2: 실기기에서 확인한 브라우저만 (GH-1). 다른 브라우저는 확인 후 추가한다.
     private val URL_BARS = mapOf(
         "com.android.chrome" to "com.android.chrome:id/url_bar",
         "com.sec.android.app.sbrowser" to "com.sec.android.app.sbrowser:id/location_bar_edit_text"
     )
+
+    // X#2b: 다른 앱이 연 페이지(Custom Tab)의 제목. 이때 주소창은 호스트만 보여준다.
+    private const val CUSTOM_TAB_TITLE = "com.android.chrome:id/title_bar"
+
+    // X#7: 검색 결과 화면에만 있고 입력 중에는 없는 노드라, 입력 중인 글자를 읽지 않는다.
+    private const val GOOGLE_QUERY = "$GOOGLE:id/googleapp_srp_search_box"
     const val SHORTS = "Shorts"
     private const val SHORTS_FOOTER = "$YOUTUBE:id/reel_player_footer_container"
 
     /** 접근성 서비스 설정의 대상 앱. OS 가 이 앱들의 화면만 전달하므로 X#0 이 코드가 아니라 설정으로도 보장된다. */
-    val WATCHED_PACKAGES: Set<String> = URL_BARS.keys + YOUTUBE
+    val WATCHED_PACKAGES: Set<String> = URL_BARS.keys + GOOGLE + YOUTUBE
 
     // 화면에 보이지 않는 방향 제어 문자 (삼성 인터넷이 주소 앞에 붙인다).
     private val BIDI = Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069]")
@@ -39,7 +46,12 @@ object DetailExtractor {
             val bar = find(root) { it.viewId == id } ?: return null
             // X#3: 편집 중인 주소창의 글자는 방문 주소가 아니라 입력 중인 검색어일 수 있다.
             if (bar.focused) return null
-            return bar.text?.replace(BIDI, "")?.trim()?.takeIf { it.isNotEmpty() }?.let { Detail(url = sanitizeUrl(it)) }
+            val address = clean(bar.text) ?: return null
+            return page(address, clean(find(root) { it.viewId == CUSTOM_TAB_TITLE }?.text))
+        }
+        if (pkg == GOOGLE) {
+            val query = find(root) { it.viewId == GOOGLE_QUERY }?.let { box -> find(box) { clean(it.text) != null } } ?: return null
+            return if (query.focused) null else Detail(title = clean(query.text))
         }
         if (pkg == YOUTUBE) {
             val footer = find(root) { it.viewId == SHORTS_FOOTER } ?: return null
@@ -51,6 +63,21 @@ object DetailExtractor {
         }
         return null
     }
+
+    private fun clean(text: String?): String? = text?.replace(BIDI, "")?.trim()?.takeIf { it.isNotEmpty() }
+
+    private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
+    private val ADDRESS = Regex("[^\\s/?#]+[.:][^\\s/?#]+[/?#]\\S+")
+
+    /** X#2b: 제목이 없는 페이지는 제목 자리에 쿼리까지 든 주소가 나온다. 제목으로 올리면 X#5 를 우회하므로 주소로 정리한다. */
+    private fun page(address: String, title: String?): Detail {
+        if (title == null || !isAddress(title, address)) return Detail(title = title, url = sanitizeUrl(address))
+        return Detail(url = sanitizeUrl(title.replace(SCHEME, "").takeIf { startsAt(it, address) } ?: address))
+    }
+
+    private fun isAddress(title: String, host: String): Boolean = title.replace(SCHEME, "").let { it != title || startsAt(it, host) || ADDRESS.matches(it) }
+
+    private fun startsAt(address: String, host: String): Boolean = address.startsWith(host) && address.getOrNull(host.length).let { it == null || it in "/?#" }
 
     // X#5: 무엇을 찾아봤는지(검색어)와 어떤 영상인지(v)만 남긴다. 저장소 소유자 결정 (GH-36).
     private val KEPT_QUERY = setOf("q", "query", "search_query", "v")
@@ -69,9 +96,18 @@ object DetailExtractor {
     fun isShortsTitle(title: String?): Boolean = title == SHORTS || title?.startsWith("$SHORTS · ") == true
 
     /** X#1b: 미디어 세션 제목이 있으면 그것을, 없으면 화면에서 읽은 제목을 쓴다. 브라우저 주소는 함께 남긴다 (웹 영상 재생 중에도 주소가 보이게). */
-    fun combine(mediaTitle: String?, screen: Detail?): Detail = Detail(title = mediaTitle ?: screen?.title, url = screen?.url)
+    fun combine(mediaTitle: String?, screen: Detail?): Detail {
+        // 제목 없는 페이지의 미디어 제목이 주소일 수 있다 (X#2b 와 같은 이유로 쓰지 않는다).
+        val media = mediaTitle?.takeUnless { screen?.url != null && isAddress(it.trim(), screen.url.substringBefore('/').substringBefore('?')) }
+        return Detail(title = media ?: screen?.title, url = screen?.url)
+    }
 
-    private fun find(node: UiNode, pred: (UiNode) -> Boolean): UiNode? = if (pred(node)) node else node.children.firstNotNullOfOrNull { find(it, pred) }
+    /** X#0: 웹 페이지 본문으로는 내려가지 않는다. */
+    private fun find(node: UiNode, pred: (UiNode) -> Boolean): UiNode? = when {
+        pred(node) -> node
+        node.cls == "WebView" -> null
+        else -> node.children.firstNotNullOfOrNull { find(it, pred) }
+    }
 
     private val BUTTONS = setOf("Button", "RadioButton", "ImageButton", "ToggleButton", "CheckBox")
 
