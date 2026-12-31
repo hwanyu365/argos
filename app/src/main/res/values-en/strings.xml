@@ -86,14 +86,29 @@
     <string name="more_options">More options</string>
     <string name="today_empty">No records yet today</string>
     <string name="tab_timeline">Timeline</string>
-    <string name="timeline_today">Today (%1$d/%2$d)</string>
-    <string name="timeline_date">%1$d/%2$d</string>
+    <string name="timeline_today">Today (%3$s, %1$d/%2$d)</string>
+    <string name="timeline_date">%3$s, %1$d/%2$d</string>
     <string name="timeline_prev">Previous day</string>
     <string name="timeline_next">Next day</string>
     <string name="timeline_empty">No records on this day</string>
+    <!-- 요일처럼 코드로 만드는 글자를 문구와 같은 언어로 맞춘다. -->
+    <string name="resource_language">en</string>
     <string name="sort_time">By time</string>
     <string name="sort_duration">By duration</string>
     <string name="sort_app">By app</string>
+    <plurals name="timeline_visits">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <plurals name="timeline_brief">
+        <item quantity="one">%1$d brief use</item>
+        <item quantity="other">%1$d brief uses</item>
+    </plurals>
+    <string name="timeline_go_today">Today</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
     <string name="link_open">Open</string>
     <string name="link_confirm_title">Open on this phone?</string>
     <string name="link_confirm_note">It may differ from what the child saw and will be saved in this phone history. YouTube app videos and pages without an exact address open as a title search.</string>

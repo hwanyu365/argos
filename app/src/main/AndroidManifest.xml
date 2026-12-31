@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- 앱 이름을 보여주려면 Android 11+ 패키지 가시성이 필요하다. 사용 기록에 잡히는 앱은 대부분 런처 앱이므로 전체 패키지(QUERY_ALL_PACKAGES) 대신 런처 앱만 본다. -->
+    <!-- 앱 이름과 아이콘을 보여주려면 Android 11+ 패키지 가시성이 필요하다. 사용 기록에 잡히는 앱은 대부분 런처 앱이므로 전체 패키지(QUERY_ALL_PACKAGES) 대신 런처 앱만 본다. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
