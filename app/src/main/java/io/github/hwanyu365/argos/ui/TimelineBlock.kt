@@ -73,7 +73,7 @@ data class TimelineBlock(val visits: List<TimelineVisit>, val brief: Boolean) {
     }
 }
 
-/** 앱을 펼쳤을 때의 한 줄. [row] 는 처음 기록, [durationMs] 는 실제 사용 시간의 합이다. */
+/** 앱을 펼쳤을 때의 한 줄. [row] 는 처음 기록, [count] 는 이 내용이 나온 덩어리 수, [durationMs] 는 실제 사용 시간의 합이다. */
 data class AppContent(val row: TimelineRow, val count: Int, val end: Long, val durationMs: Long)
 
 /** FR#22 앱별 보기의 한 줄. */
@@ -81,8 +81,9 @@ data class AppUsage(val pkg: String, val label: String, val totalMs: Long, val v
     /** 상세가 하나도 없으면 합쳐도 앱 줄과 같은 내용이라 비워 둔다. */
     val contents: List<AppContent> by lazy {
         if (rows.all { it.detail == null }) return@lazy emptyList()
-        visits.flatMap { it.entries }.groupBy { it.row.content }.values
-            .map { same -> AppContent(same.first().row, same.size, same.maxOf { it.end }, same.sumOf { it.durationMs }) }
+        val visitsOf = visits.flatMap { visit -> visit.entries.map { it.row.content }.distinct() }.groupingBy { it }.eachCount()
+        visits.flatMap { it.entries }.groupBy { it.row.content }
+            .map { (content, same) -> AppContent(same.first().row, visitsOf.getValue(content), same.maxOf { it.end }, same.sumOf { it.durationMs }) }
             .sortedWith(compareBy<AppContent> { it.row.detail == null }.thenByDescending { it.durationMs }.thenBy { it.row.start })
     }
 
