@@ -14,6 +14,19 @@ object DetailLink {
     // 제어 문자·서식 문자(폭 0·방향 문자)·줄 구분자는 확인 창에서 보이지 않거나 표시를 바꿔 속일 수 있다.
     private val HIDDEN = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]")
 
+    // 공백 하나, 또는 UTF-8 여러 바이트로 된 글자 하나. ASCII 는 주소의 구조를 바꿀 수 있어 넣지 않는다.
+    // Android 의 \p{XDigit} 는 ASCII 밖의 숫자도 받아 바이트로 바꿀 때 실패하므로 쓰지 않는다.
+    private val ENCODED_CHAR = Regex("%20|%[CD][0-9A-F]%[89AB][0-9A-F]|%E[0-9A-F](?:%[89AB][0-9A-F]){2}|%F[0-9A-F](?:%[89AB][0-9A-F]){3}", RegexOption.IGNORE_CASE)
+    private val READABLE = Regex("[ \\p{L}\\p{M}\\p{N}\\p{P}\\p{S}]")
+
+    /** FR#17 목록에 보일 주소. 확인 창에는 쓰지 않는다. */
+    fun readable(url: String): String = ENCODED_CHAR.replace(url) { match ->
+        val bytes = match.value.split('%').drop(1).map { it.toInt(16).toByte() }.toByteArray()
+        val char = String(bytes, Charsets.UTF_8)
+        // 잘못된 인코딩은 대체 문자로 풀려 되돌리면 달라진다.
+        if (READABLE.matches(char) && char.toByteArray().contentEquals(bytes)) char else match.value
+    }
+
     /** FR#20 확인 창에 보일 주소. 우리가 만든 검색어만 읽을 수 있게 풀고, 자녀가 올린 주소는 그대로 보여준다. */
     fun display(link: String): String {
         val search = listOf(YOUTUBE_SEARCH, GOOGLE_SEARCH).firstOrNull { link.startsWith(it) } ?: return link
