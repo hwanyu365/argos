@@ -1,13 +1,13 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
-ktlint-gradle = "14.2.0"
-compose-bom = "2026.11.01"
+kotlin = "2.5.0"
+ktlint-gradle = "15.0.1"
+compose-bom = "2026.12.00"
 activity-compose = "1.10.1"
-core-ktx = "1.19.1"
+core-ktx = "1.20.0"
 junit = "4.13.2"
-firebase-bom = "35.2.0"
-zxing = "3.5.4"
+firebase-bom = "35.3.0"
+zxing = "3.6.0"
 code-scanner = "16.1.0"
 
 [libraries]
